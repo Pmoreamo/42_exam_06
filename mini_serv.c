@@ -30,9 +30,9 @@ typedef struct s_server
 
 } t_server;
 
-void	error(char *msg)
+void	fatal_error()
 {
-	write(2, msg, strlen(msg));
+	write(2, "Fatal error\n", 12);
 	exit(1);
 }
 
@@ -51,7 +51,7 @@ int extract_message(char **buf, char **msg)
 		{
 			newbuf = calloc(1, sizeof(*newbuf) * (strlen(*buf + i + 1) + 1));
 			if (newbuf == 0)
-				error("Fatal error\n");
+				fatal_error();
 			strcpy(newbuf, *buf + i + 1);
 			*msg = *buf;
 			(*msg)[i + 1] = 0;
@@ -74,7 +74,7 @@ char *str_join(char *buf, char *add)
 		len = strlen(buf);
 	newbuf = malloc(sizeof(*newbuf) * (len + strlen(add) + 1));
 	if (newbuf == 0)
-		error("Fatal error\n");
+		fatal_error();
 	newbuf[0] = 0;
 	if (buf != 0)
 		strcat(newbuf, buf);
@@ -157,21 +157,24 @@ void	handle_client(t_server *s, char *buf)
 int main(int ac, char **av) 
 {
 	if (ac != 2)
-		error("Wrong number of arguments\n");
+	{
+		write(2, "Wrong number of arguments\n", 26);
+		exit(1);
+	}
 	t_server	s;
 	memset(&s, 0, sizeof(s));
 	s.sockfd = socket(AF_INET, SOCK_STREAM, 0);
 	if (s.sockfd == -1)
-		error("Fatal error\n");
+		fatal_error();
 	struct sockaddr_in servaddr, cli;
 	bzero(&servaddr, sizeof(servaddr)); 
 	servaddr.sin_family = AF_INET; 
 	servaddr.sin_addr.s_addr = htonl(2130706433); //127.0.0.1
 	servaddr.sin_port = htons(atoi(av[1])); 
 	if ((bind(s.sockfd, (const struct sockaddr *)&servaddr, sizeof(servaddr))) != 0)
-		error("Fatal error\n");
+		fatal_error();
 	if (listen(s.sockfd, 10) != 0)
-		error("Fatal error\n");
+		fatal_error();
 	s.len = sizeof(cli);
 	FD_ZERO(&s.afd);
 	FD_SET(s.sockfd, &s.afd);
@@ -183,7 +186,7 @@ int main(int ac, char **av)
 		if (select(s.max_fd + 1, &s.rfd, &s.wfd, NULL, NULL) < 0)
 		{
 			clean_all(&s);
-			error("Fatal error\n");
+			fatal_error();
 		}
 		if (FD_ISSET(s.sockfd, &s.rfd))
 		{
